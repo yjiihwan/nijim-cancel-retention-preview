@@ -186,7 +186,7 @@ const RP_PANEL = {
 };
 
 // ── 회원 앱 흐름 → 기록(서버의 cancel_requests 저장과 같은 시점). 이 회원 = 엔짐 영등포점 m_1024
-const LIVE = { c: 'c_ydp', mid: 'm_1024', ph: '010-2410-1024' };
+const LIVE = { c: 'c_ydp', mid: 'm_1024', ph: '010-7000-0001' };
 function rpOnOffer(a, d, kind, cfg) {
   const row = { ...LIVE, id: `live_${++RPS.seq}`, live: true, run: RPS.run, pid: a.product_id, nm: d.uname, pr: d.product, r: a.reason, rt: a.reason_text || '', o: a.offer_type,
     amt: a.offer_type === 'discount' ? cfg.disc : undefined, ok: false, res: null, at: RPS.clock };
