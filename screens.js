@@ -315,21 +315,21 @@ const K2 = (d, st) => {
 };
 
 // ───────── 사유 → 제안 결정 (README_SPEC 5번 표와 같은 규칙) ─────────
-// seen: 이 회원이 «이 상품»에서 제안 화면(A2)을 이미 봤으면 이유·설정과 관계없이 제안 없이 해지 예약(회원 ID + 상품 ID마다 1번, README_SPEC 5-4).
+// seen: 이 회원이 «이 상품»에서 제안 화면(A2)을 이미 봤으면 할인·체험권·가격 유지 제안은 다시 주지 않는다(회원 ID + 상품 ID마다 1번, README_SPEC 5-4).
+// skipOK: 쉬어가기(2번)만 따로 서버가 판정한 값(README_SPEC 5-5, skip_rule.js). 없으면 그냥 안 보여 주고 이유는 설명하지 않는다.
 // pending: 이미 받아 둔 할인·쉬어가기가 다음 결제에 걸려 있으면 금전 제안(1·2번)은 다시 주지 않는다(중복 적용 금지).
-function resolveOffer(reason, cfg, sub, seen) {
-  if (seen) return null;
-  const money = !(sub && (sub.discountPending || sub.skipPending));
-  const keep = cfg.keep_on ? 'keep' : null;
-  if (reason === 'price') return cfg.price_on && money ? 'price' : keep;
+function resolveOffer(reason, cfg, sub, seen, skipOK = true) {
+  const money = !(sub && (sub.discountPending || sub.skipPending)), once = !seen;
+  const keep = cfg.keep_on && once ? 'keep' : null;
+  if (reason === 'price') return cfg.price_on && money && once ? 'price' : keep;
   if (reason === 'busy' || reason === 'hurt' || reason === 'trip') {
-    if (cfg.skip_on && money) return 'skip';
-    if (cfg.price_on && money) return 'skip_off';
+    if (cfg.skip_on && money && skipOK) return 'skip';
+    if (cfg.price_on && money && once) return 'skip_off';
     return keep;
   }
   // 이사는 붙잡는 이유가 아니다: 제안 화면 없이 해지예약 → 완료 화면에 지점 안내만(README_SPEC 18번)
   if (reason === 'move') return null;
-  if (reason === 'effect') return cfg.eff_on && !(sub && sub.couponIssued) ? cfg.eff_kind : keep;
+  if (reason === 'effect') return cfg.eff_on && once && !(sub && sub.couponIssued) ? cfg.eff_kind : keep;
   return keep;
 }
 

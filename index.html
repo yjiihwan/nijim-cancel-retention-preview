@@ -31,8 +31,14 @@
   <div class="app-only"><div class="lb">구독 상품 (A=센터 기본 · B=따로 설정. 2개면 카드 오른쪽을 눌러도 바뀌어요)</div>
   <div class="seg" id="p-subs" data-g="subs"><button data-v="1">1개 · 헬스</button><button data-v="2">2개 · 헬스+PT</button></div>
   <div class="seg" id="p-cur" data-g="cur" style="margin-top:6px"><button data-v="p_health">보기 A · 헬스</button><button data-v="p_pt">보기 B · PT 패키지</button></div></div>
-  <div class="app-only"><div class="lb">제안 본 기록 (회원 + 상품마다 1번 — 지금 보는 상품 기준)</div>
+  <div class="app-only"><div class="lb">제안 본 기록 (할인·체험권·가격 유지 — 회원 + 상품마다 평생 1번, 지금 보는 상품 기준)</div>
   <div class="seg" id="p-seen" data-g="seen"><button data-v="0">없음</button><button data-v="1">있음</button></div></div>
+  <div class="app-only"><div class="lb">쉬어가기 1년 기준 (서버 판정 · 손님 화면엔 안 보임 · 오늘 26.10.23) — 구독 기간</div>
+  <div class="seg" id="p-ystart" data-g="ystart"><button data-v="3m">3개월째</button><button data-v="1y">1년 넘음</button><button data-v="2y">2년 넘음</button></div>
+  <div class="lb">쉬어가기 제안이 마지막으로 뜬 날</div>
+  <div class="seg h" id="p-yused" data-g="yused"><button data-v="none">없음</button><button data-v="this">올해 26.09.15</button><button data-v="last">작년 25.09.10</button><button data-v="two">재작년 24.09.10</button></div>
+  <div class="lb">그 1년 안 기록 (끊김 / 끊김 아님)</div>
+  <div class="seg h" id="p-yev" data-g="yev"><button data-v="none">없음</button><button data-v="partial_refund">부분환불 26.06.10</button><button data-v="refund">환불 26.06.10</button><button data-v="resub">해지 후 재가입 26.06.10</button><button data-v="center">센터 휴회·기간 추가</button></div></div>
   <div class="app-only"><div class="lb">기능 스위치 (끄면 지금 앱 해지 동작 그대로)</div>
   <div class="seg" id="p-feat" data-g="feat"><button data-v="1">켬</button><button data-v="0">끔</button></div></div>
   <div class="app-only"><div class="log" id="p-log"></div><div class="state" id="p-state"></div></div>
@@ -40,6 +46,7 @@
 <div class="phone" id="app"></div>
 <div class="adm" id="adm"></div>
 <script src="branches.js"></script>
+<script src="skip_rule.js"></script>
 <script src="screens.js"></script>
 <script src="report_data.js"></script>
 <script src="report.js"></script>

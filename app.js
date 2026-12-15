@@ -44,10 +44,23 @@ const clone = (c) => ({ ...c, branches: c.branches.map((b) => [...b]), own: Obje
 // 회원이 지금 보는 상품에 실제로 적용되는 설정(센터 기본 + 그 상품 따로 설정 덮어쓰기)
 const curCfg = () => effCfg(S.cfg, S.cfg.own[S.cur]);
 const seenNow = () => S.member.seen[S.cur] || null;
+// v1.7 쉬어가기 기회(서버 판정 흉내): 오늘 = 시험판 날짜 10/23. 손님 화면에는 판정 결과만 반영하고 이유·다음 가능일은 보여 주지 않는다.
+const TODAY = '2026-10-23';
+const skipNow = () => skipChance(S.member.hist[S.cur], S.member.skip[S.cur] || null, TODAY);
+const offerNow = (reason) => resolveOffer(reason, curCfg(), S.sub, seenNow(), skipNow().ok);
+// 조작판 «쉬어가기 1년 기준» 값: 구독 시작일 · 쉬어가기 제안이 마지막으로 뜬 날 · 그 1년 안 기록
+const Y_START = { '3m': '2026-07-23', '1y': '2025-08-01', '2y': '2024-08-01' };
+const Y_USED = { none: null, this: '2026-09-15', last: '2025-09-10', two: '2024-09-10' };
+const Y_EVENTS = {
+  none: [], partial_refund: [{ type: 'partial_refund', date: '2026-06-10' }], refund: [{ type: 'refund', date: '2026-06-10' }],
+  resub: [{ type: 'ended', date: '2026-05-31' }, { type: 'resubscribed', date: '2026-06-10' }],
+  center: [{ type: 'center_pause', date: '2026-03-02' }, { type: 'center_extend', date: '2026-05-05' }],
+};
+const newHist = (k = '1y') => ({ startKey: k, start: Y_START[k], evKey: 'none', events: [] });
 const newSub = () => ({ status: 'active', discountPending: 0, skipPending: false, couponIssued: null });
 // 회원 ID + 상품 ID마다 1번 — seen[상품 ID] = {at, type}. 한 번 보면 남고, 해지 철회·재진입·재가입해도 지워지지 않는다(조작판 «처음부터»만 지움).
 // 다른 상품(구독 2개 회원의 두 번째 상품)은 따로 센다.
-const newMember = () => ({ seen: {} });
+const newMember = () => ({ seen: {}, skip: {}, hist: { p_health: newHist(), p_pt: newHist() } });
 const newMove = () => ({ place: '', near: [], busy: false, result: null });
 const useSub = (pid) => { S.cur = pid; S.sub = S.subs[pid]; };
 function reset() { rpReset(); S.subs = { p_health: newSub(), p_pt: newSub() }; useSub(S.subsN === 2 ? S.cur : 'p_health'); S.member = newMember(); S.attempts = []; S.move = newMove(); S.screen = 'A0'; S.scrollTop = 0; S.reason = null; S.etc = ''; S.kind = null; S.log = ''; }
@@ -91,7 +104,7 @@ function render() {
   let h;
   switch (S.screen) {
     case 'A0': h = A0(d, LONG, pk); break;
-    case 'A1': h = A1(d, S.reason, S.etc, S.reason && !resolveOffer(S.reason, c, S.sub, seenNow())); break;
+    case 'A1': h = A1(d, S.reason, S.etc, S.reason && !offerNow(S.reason)); break;
     case 'A2': h = A2(d, S.kind, S.reason, c, S.etc.trim()); break;
     case 'A3': h = A3(d, S.kind, c); break;
     case 'A4': h = A4(d, S.move.near, S.move.place, isMove()); break;
@@ -162,9 +175,10 @@ function stateText() {
     `pending_discount_amount    = ${s.discountPending}`,
     `skip_next_payment          = ${s.skipPending}`,
     `issued_coupon              = ${s.couponIssued || 'null'}`,
-    '— cancel_offer_views (회원 ID + 상품 ID마다 1번) —',
+    '— cancel_offer_views (할인·체험권·가격 유지: 회원 ID + 상품 ID마다 평생 1번) —',
     ...(Object.keys(S.member.seen).length ? Object.entries(S.member.seen).map(([pid, v]) => `m_1024 + ${pid.padEnd(9)} = ${v.at.slice(5, 16)} ${v.type}`) : ['(기록 없음)']),
-    `→ 지금 상품(${S.cur}) 제안 ${seen ? '이미 봄 → 안 보임' : '아직 안 봄 → 보일 수 있음'}`,
+    `→ 지금 상품(${S.cur}) 할인·체험권 등 ${seen ? '이미 봄 → 안 보임' : '아직 안 봄 → 보일 수 있음'}`,
+    ...skipLines(),
   ];
   if (a) lines.push('— 마지막 cancel_request —',
     `reason_code   = ${a.reason}${a.reason_text ? ` («${a.reason_text.slice(0, 20)}${a.reason_text.length > 20 ? '…' : ''}»)` : ''}`,
@@ -173,9 +187,22 @@ function stateText() {
     ...(a.info_branches ? [`info_branches = ${a.info_branches.join(', ')} (정보 안내만)`] : []));
   return lines.join('\n');
 }
+function skipLines() {
+  const h = S.member.hist[S.cur], y = skipNow(), used = S.member.skip[S.cur] || null;
+  const nb = h.events.filter((e) => SKIP_NOBREAK_TYPES.includes(e.type));
+  return ['— 쉬어가기 기회 (서버 판정 · 손님 화면엔 안 보임) —',
+    `오늘                       = ${TODAY}`,
+    `subscription_started_on    = ${h.start}`,
+    `끊김 기록                  = ${y.breaks.length ? y.breaks.map((e) => `${EVENT_NAME[e.type]} ${e.date}`).join(', ') : '없음'}`,
+    `끊김 아님(영향 없음)       = ${nb.length ? nb.map((e) => `${EVENT_NAME[e.type]} ${e.date}`).join(', ') : '없음'}`,
+    `연속 구독 기준일           = ${y.anchor}`,
+    `최근 새로 채워진 날        = ${y.refreshed || '아직 없음(기준일부터 1년 안 됨)'}`,
+    `쉬어가기 제안 뜬 날(마지막) = ${used || '없음'}`,
+    `→ 쉬어가기 ${y.ok ? '가능 · 남은 기회 1번(쌓이지 않음)' : `불가 · 다음 가능일 ${y.next}`} (센터 화면에만 표시)`];
+}
 function renderPanel() {
   const set = (sel, v) => document.querySelectorAll(`${sel} button`).forEach((b) => b.classList.toggle('on', b.dataset.v === String(v)));
-  set('#p-mode', S.mode === 'admin' && S.ui.page === 'report' ? 'report' : S.mode); set('#p-login', RPS.login); set('#p-data', S.data); set('#p-seen', seenNow() ? '1' : '0'); set('#p-subs', S.subsN); set('#p-cur', S.subsN === 2 ? S.cur : ''); set('#p-vis', S.visits0 ? '0' : '12'); set('#p-feat', S.feature ? '1' : '0');
+  set('#p-mode', S.mode === 'admin' && S.ui.page === 'report' ? 'report' : S.mode); set('#p-login', RPS.login); set('#p-data', S.data); set('#p-seen', seenNow() ? '1' : '0'); { const h = S.member.hist[S.cur], u = S.member.skip[S.cur] || null; set('#p-ystart', h.startKey); set('#p-yused', Object.keys(Y_USED).find((k) => Y_USED[k] === u) || ''); set('#p-yev', h.evKey); } set('#p-subs', S.subsN); set('#p-cur', S.subsN === 2 ? S.cur : ''); set('#p-vis', S.visits0 ? '0' : '12'); set('#p-feat', S.feature ? '1' : '0');
   set('#p-preset', S.preset); set('#p-nbr', S.cfg.branches.length);
   set('#p-reason', S.screen === 'A2' || S.screen === 'A1' ? S.reason : '');
   $('#p-state').textContent = stateText();
@@ -194,11 +221,13 @@ const ACT = {
   back() { if (S.screen === 'A2') return go('A1'); S.scrollTop = 'svc'; go('A0'); },
   reason(el) { S.reason = el.dataset.r; render(); if (S.reason === 'etc') $('#etc')?.focus(); },
   next() {
-    S.kind = resolveOffer(S.reason, curCfg(), S.sub, seenNow());
+    S.kind = offerNow(S.reason);
     if (!S.kind) return ACT.reserve();
     S.attempts.push({ product_id: S.cur, reason: S.reason, reason_text: S.reason === 'etc' ? S.etc.trim() : '', offer_type: OFFER_TYPE[S.kind], offer_accepted: false, result: null, withdrawn_via: null });
     // 화면을 띄우는 순간 기록(수락 여부·뒤로가기와 무관) — «이 화면을 닫으면 다시 받을 수 없어요»
     if (!seenNow()) S.member.seen[S.cur] = { at: '2026-10-23T14:30:00+09:00', type: OFFER_TYPE[S.kind] };
+    // 쉬어가기 제안이 뜬 날 = 그 1년 기회를 쓴 날(수락·거절·닫기 모두)
+    if (S.kind === 'skip') S.member.skip[S.cur] = TODAY;
     rpOnOffer(cur(), D(), S.kind, curCfg());
     go('A2');
   },
@@ -330,6 +359,15 @@ const PANEL = {
     if (v === '1') S.member.seen[S.cur] = { at: '2026-09-02T21:10:00+09:00', type: 'discount' }; else delete S.member.seen[S.cur];
     S.log = v === '1' ? `이 상품(${D().product})에서 제안을 이미 본 회원으로 설정(9/2 할인 제안) → 이 상품은 이유를 골라도 제안 없이 해지 예약.` : `이 상품(${D().product}) 제안 본 기록 지움.`; render();
   },
+  // v1.7 쉬어가기 1년 기준(지금 보는 상품). 쉬어가기 제안이 떴던 날을 넣으면 그때 «제안 본 기록»(평생 1번)도 같이 생긴다(5-4·5-5)
+  ystart(v) { const h = S.member.hist[S.cur]; h.startKey = v; h.start = Y_START[v]; S.log = `구독 시작일 ${h.start}로 설정`; PANEL.yafter(); },
+  yused(v) {
+    const at = Y_USED[v];
+    if (at) { S.member.skip[S.cur] = at; if (!seenNow()) S.member.seen[S.cur] = { at: at + 'T20:10:00+09:00', type: 'skip_payment' }; } else delete S.member.skip[S.cur];
+    S.log = at ? `쉬어가기 제안이 ${at}에 떴던 회원으로 설정(그때 제안 본 기록도 함께 생김)` : '쉬어가기 제안 뜬 기록 없음'; PANEL.yafter();
+  },
+  yev(v) { const h = S.member.hist[S.cur]; h.evKey = v; h.events = Y_EVENTS[v].map((e) => ({ ...e })); S.log = v === 'none' ? '그 1년 안 기록 없음' : `그 1년 안 기록: ${h.events.map((e) => `${EVENT_NAME[e.type]} ${e.date}`).join(', ')}`; PANEL.yafter(); },
+  yafter() { if (S.mode === 'app' && /^A[123]$/.test(S.screen)) { S.screen = 'A0'; S.scrollTop = 'svc'; } render(); },
   subs(v) { S.subsN = Number(v); if (S.subsN === 1) useSub('p_health'); S.mode = 'app'; S.scrollTop = 0; S.screen = S.sub.status === 'reserved' ? 'A5' : 'A0'; S.log = S.subsN === 2 ? '구독 2개 회원 — 위 카드(오른쪽)를 누르거나 아래 «보는 구독»으로 바꿔요.' : ''; render(); },
   cur(v) { if (S.subsN !== 2) S.subsN = 2; useSub(v); S.mode = 'app'; S.scrollTop = 0; S.screen = S.sub.status === 'reserved' ? 'A5' : 'A0'; S.log = `보는 구독 → ${D().product}`; render(); },
   feat(v) { S.feature = v === '1'; S.log = S.feature ? '' : '기능 꺼짐: [구독해지]를 누르면 지금 앱 동작 그대로(회유 화면 없음).'; render(); },
@@ -337,9 +375,11 @@ const PANEL = {
   nbr(v) { setNbr(Number(v)); S.log = `이사 추천 지점 ${v}곳 등록(센터 기본 · 저장된 값)`; if (S.mode === 'app' && (S.screen === 'A4s' || (S.screen === 'A4' && isMove()))) return PANEL.reason('move'); render(); },
   reason(v) {
     if (S.sub.status !== 'active') { S.subs[S.cur] = newSub(); useSub(S.cur); }
-    S.mode = 'app'; S.screen = 'A1'; S.reason = v; S.etc = v === 'etc' ? D().etc_text : '';
-    S.log = seenNow() ? '이 상품에서 이미 제안을 본 회원이라 제안 화면이 뜨지 않아요(조작판 «제안 본 기록 → 없음»으로 지우면 다시 보여요).' : '';
-    if (resolveOffer(v, curCfg(), S.sub, seenNow())) ACT.next(); else render();
+    S.mode = 'app'; S.screen = 'A1'; S.reason = v; S.kind = null; S.etc = v === 'etc' ? D().etc_text : '';
+    S.log = seenNow() ? '이 상품에서 이미 제안을 본 회원 → 할인·체험권·가격 유지 제안은 안 떠요(쉬어가기는 따로 판정).' : '';
+    const y = skipNow();
+    if (['busy', 'hurt', 'trip'].includes(v) && curCfg().skip_on && !y.ok) S.log += (S.log ? ' ' : '') + `쉬어가기 기회 없음(서버 판정 · 다음 가능일 ${y.next}) → 손님 화면엔 이유 안내 없이 다음 순서(할인 기회가 남았으면 할인, 없으면 확인 후 해지 예약).`;
+    if (offerNow(v)) ACT.next(); else render();
   },
   time(v) {
     const d = D(), s = S.sub;
@@ -405,6 +445,10 @@ const GO = {
   A3p: () => { PANEL.cur('p_pt'); PANEL.reason('price'); ACT.accept(); },
   A0two: () => { PANEL.subs('2'); },
   C1: () => { S.mode = 'admin'; },
+  // v1.7 쉬어가기 1년 기준(조작판과 같은 값): Y1 올해 이미 뜸 · Y2 1년 지남 · Y3 부분환불 · Y4 센터 휴회·기간 추가 · Y5 해지 후 재가입 · Y6 2년 안 씀 · Y7 할인 이미 받음(바빠서)·Y7p(가격 부담)
+  Y1: () => GO.Y('1y', 'this', 'none'), Y2: () => GO.Y('1y', 'last', 'none'), Y3: () => GO.Y('1y', 'last', 'partial_refund'), Y4: () => GO.Y('1y', 'last', 'center'),
+  Y5: () => GO.Y('1y', 'last', 'resub'), Y6: () => GO.Y('2y', 'two', 'none'), Y7: () => GO.Y('1y', 'last', 'none', true), Y7p: () => GO.Y('1y', 'last', 'none', true, 'price'),
+  Y: (st, us, ev, seen = false, r = 'busy') => { PANEL.preset('all'); if (seen) PANEL.seen('1'); PANEL.ystart(st); PANEL.yused(us); PANEL.yev(ev); PANEL.reason(r); },
   // v1.6 회유 성과: R1 영등포점(이번 달=10월) · R1b 강남역점 · R1z 성수점(0건) · R1h 본사 · R1l 지난 달 · R1c 직접 지정(6월=0건)
   R1: () => { RP_PANEL.login('c_ydp'); }, R1b: () => { RP_PANEL.login('c_gn'); }, R1z: () => { RP_PANEL.login('c_ss'); }, R1h: () => { RP_PANEL.login('hq'); },
   R1l: () => { RP_PANEL.login('c_ydp'); RPS.period = 'last'; }, R1c: () => { RP_PANEL.login('c_ydp'); RPS.period = 'custom'; RPS.from = '2026-06-01'; RPS.to = '2026-06-30'; },
@@ -427,7 +471,7 @@ if (g && GO[g]) GO[g]();
 if (qs.get('disc')) for (const c of [S.cfg, S.draft]) { c.disc = Number(qs.get('disc')); c.discRaw = c.disc.toLocaleString('ko-KR'); }
 if (qs.get('nbr')) setNbr(Number(qs.get('nbr')));
 render();
-window.__proto = { S, ACT, PANEL, ADM, RPS, reportApi, rpCsvText, rpSum, RP_SEED, RP_CENTERS, resolveOffer, render, curCfg, seenNow, D, DB, setNbr, nearest, distKm };
+window.__proto = { S, ACT, PANEL, ADM, RPS, reportApi, rpCsvText, rpSum, RP_SEED, RP_CENTERS, resolveOffer, render, curCfg, seenNow, D, DB, setNbr, nearest, distKm, skipNow, skipChance, addYears, TODAY };
 // 카카오 우편번호 서비스(키 필요 없음) — 이사 주소 검색 창을 처음 열 때만 불러온다
 let pcP = null;
 function loadPostcode() {
