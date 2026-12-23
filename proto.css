@@ -47,3 +47,4 @@ body.mode-admin .demo .app-only{display:none}
 @media (max-width:389.98px){body.proto .phone{width:100vw}}
 body.shot .phone:not(.long){height:100vh}
 @media (min-width:900px){body.mode-admin .demo #p-data button{flex:0 0 auto}}
+#p-mode button{flex:1 0 auto}
