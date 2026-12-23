@@ -413,20 +413,20 @@ function adminTabs(d, cfg, tab) {
     + `<span class="${tab === 'prod' ? 'on' : ''}" data-act="tab" data-v="prod">상품별 설정 <span class="n">${products(d).length}개 중 따로 ${ownN(cfg)}</span></span></div>`;
 }
 function centerCards(d, cfg, e, ui) {
-  const FALL = cfg.keep_on ? '<div class="fall">꺼져 있어요. 이 이유를 고른 회원에겐 <b>5번 «지금 가격 유지 안내»</b>를 보여줘요.</div>'
+  const FALL = cfg.keep_on ? '<div class="fall">꺼져 있어요. 이 이유를 고른 회원에겐 <b>5번 지금 가격 유지 안내</b>를 보여줘요.</div>'
     : '<div class="fall">꺼져 있어요. 5번도 꺼져 있어서 이 이유를 고른 회원은 <b>제안 없이 바로 해지 예약</b>돼요.</div>';
   const min = minFollow(d, cfg);
   let b1 = FALL;
   if (cfg.price_on) {
     b1 = `<div class="f"><div class="lb">할인 금액 <span class="chip req">필수</span></div><div class="inl"><div class="in num${e.disc ? ' bad' : ''}"><input id="disc" inputmode="numeric" autocomplete="off" value="${esc(cfg.discRaw)}" aria-label="할인 금액"></div><span class="unit">원 · 다음 결제 1회</span></div>`
-      + (e.disc ? `<div class="errt">${ERR}<span id="discErr">${e.disc}</span></div>` : `<div class="hint">1,000원 단위 · 1,000원 이상, <b>회원의 월 결제금액보다 적게</b>${min < Infinity ? `(센터 기본을 따르는 상품 중 가장 낮은 월 결제금액 ${won(min)} 기준)` : '(지금은 모든 상품이 따로 설정 — 새로 만든 상품에 적용)'}</div>`) + '</div>';
-    if (!e.disc) { const dn = cfg.disc; b1 += `<div class="prev">회원에게 보이는 문구 · «다음 결제 <b>${won(dn)}</b> 할인» — ${d.next_md} 결제 ${won(d.price)} → <b>${won(d.price - dn)}</b></div>`; }
+      + (e.disc ? `<div class="errt">${ERR}<span id="discErr">${e.disc}</span></div>` : `<div class="hint">1,000원 단위 · 1,000원 이상, <b>회원의 월 결제금액보다 적게</b>${min < Infinity ? `(센터 기본을 따르는 상품 중 가장 낮은 월 결제금액 ${won(min)} 기준)` : '(지금은 모든 상품이 따로 설정돼 있어 새로 만든 상품에만 적용)'}</div>`) + '</div>';
+    if (!e.disc) { const dn = cfg.disc; b1 += `<div class="prev">회원에게 보이는 문구 · 다음 결제 <b>${won(dn)}</b> 할인 (${d.next_md} 결제 ${won(d.price)} → <b>${won(d.price - dn)}</b>)</div>`; }
   }
   const c1 = adminCard(1, 'price_on', '가격이 부담돼요', '다음 결제 1회 할인', cfg.price_on, b1);
   let b2;
   if (cfg.skip_on) b2 = '<div class="fall">다음 결제를 한 번 건너뛰고 한 달 쉬어요(쉬는 동안 입장 불가). 이후 <b>같은 금액으로 자동 재개</b>돼요. 설정할 값은 없어요.</div>';
   else {
-    const tgt = cfg.price_on ? '<b>1번 «다음 결제 1회 할인»</b>으로 대신 보여줘요' : cfg.keep_on ? '1번 할인도 꺼져 있어서 <b>5번 «지금 가격 유지 안내»</b>를 보여줘요' : '1번·5번도 꺼져 있어서 <b>제안 없이 바로 해지 예약</b>돼요';
+    const tgt = cfg.price_on ? '<b>1번 다음 결제 1회 할인</b>으로 대신 보여줘요' : cfg.keep_on ? '1번 할인도 꺼져 있어서 <b>5번 지금 가격 유지 안내</b>를 보여줘요' : '1번·5번도 꺼져 있어서 <b>제안 없이 바로 해지 예약</b>돼요';
     b2 = `<div class="fall">꺼져 있으면 이 이유를 고른 회원에게 ${tgt}.</div>`;
   }
   const c2 = adminCard(2, 'skip_on', '바빠서 갈 시간이 없어요 · 다쳐서 쉬어야 해요 · 여행·출장을 가요', '한 달 쉬어가기 (결제 1회 건너뛰기)', cfg.skip_on, b2);
@@ -441,14 +441,14 @@ function centerCards(d, cfg, e, ui) {
       + '<div class="hint">받으면 회원 <b>내 쿠폰함</b>에 들어가요 · 사용 기한 30일 · 1인 1회</div></div>';
   }
   const c4 = adminCard(4, 'eff_on', '운동 효과가 없어요', 'PT 1회 체험 또는 인바디 측정 무료', cfg.eff_on, b4);
-  const b5 = cfg.keep_on ? '<div class="fall">«기타(직접 입력)»을 고른 회원에게 지금 이용 금액이 유지된다는 안내만 보여줘요. 설정할 값은 없어요.</div>'
-    : '<div class="fall">꺼져 있어요. «기타»를 고른 회원은 제안 없이 바로 해지 예약돼요.</div>';
+  const b5 = cfg.keep_on ? '<div class="fall">기타(직접 입력)를 고른 회원에게 지금 이용 금액이 유지된다는 안내만 보여줘요. 설정할 값은 없어요.</div>'
+    : '<div class="fall">꺼져 있어요. 기타를 고른 회원은 제안 없이 바로 해지 예약돼요.</div>';
   const c5 = adminCard(5, 'keep_on', '기타(직접 입력) · 그리고 위에서 꺼진 이유', '지금 가격 유지 안내', cfg.keep_on, b5);
   return c1 + c2 + c3 + c4 + c5;
 }
 // 상품 줄 편집칸(스위치 켠 상품만): ①할인 켜기·금액 ②쉬어가기 켜기 — 시안 C2·C3 editor()
 function prodEditor(d, cfg, p, o, err) {
-  const fiveOr = cfg.keep_on ? '<b>5번 «지금 가격 유지 안내»</b>를 보여줘요' : '5번도 꺼져 있어서 <b>제안 없이 바로 해지 예약</b>돼요';
+  const fiveOr = cfg.keep_on ? '<b>5번 지금 가격 유지 안내</b>를 보여줘요' : '5번도 꺼져 있어서 <b>제안 없이 바로 해지 예약</b>돼요';
   const tg = (k, on) => `<div class="tg"><span class="sw${on ? ' on' : ''}" data-act="osw" data-p="${p.id}" data-k="${k}" role="switch" aria-checked="${on}"></span>${on ? '켜짐' : '꺼짐'}</div>`;
   let r1;
   if (o.price_on) {
@@ -456,8 +456,8 @@ function prodEditor(d, cfg, p, o, err) {
       + `<div class="inl"><div class="in num${err ? ' bad' : ''}"><input id="od-${p.id}" class="odisc" data-p="${p.id}" inputmode="numeric" autocomplete="off" value="${esc(o.discRaw)}" aria-label="${esc(p.n)} 할인 금액"></div><span class="unit">원 · 다음 결제 1회</span></div>`
       + (err ? `<div class="errt">${ERR}<span class="oerr">${err}</span></div>`
         : `<div class="hint">1,000원 단위 · 1,000원 이상, <b>이 상품 월 결제금액(${won(p.p)})보다 적게</b></div>`
-        + `<div class="prev" style="margin-top:8px">회원에게 보이는 문구 · «다음 결제 <b>${won(o.disc)}</b> 할인» — <span style="white-space:nowrap">${d.next_md} 결제 ${won(p.p)} → <b>${won(p.p - o.disc)}</b></span></div>`) + '</div>';
-  } else r1 = tg('price_on', false) + `<div class="fall" style="margin-top:8px">이 상품은 «가격이 부담돼요»를 고른 회원에게 ${fiveOr}.</div>`;
+        + `<div class="prev" style="margin-top:8px">회원에게 보이는 문구 · 다음 결제 <b>${won(o.disc)}</b> 할인 <span style="white-space:nowrap">(${d.next_md} 결제 ${won(p.p)} → <b>${won(p.p - o.disc)}</b>)</span></div>`) + '</div>';
+  } else r1 = tg('price_on', false) + `<div class="fall" style="margin-top:8px">이 상품은 가격이 부담된다고 고른 회원에게 ${fiveOr}.</div>`;
   const r2 = o.skip_on ? tg('skip_on', true) + '<div class="fall" style="margin-top:8px">다음 결제를 한 번 건너뛰고 한 달 쉬어요. 이후 같은 금액으로 자동 재개돼요.</div>'
     : tg('skip_on', false) + `<div class="fall" style="margin-top:8px">이 이유를 고른 회원에게 ${o.price_on ? '<b>위 할인 제안</b>을 대신 보여줘요' : fiveOr}.</div>`;
   const [a, b] = summ(cfg);
@@ -482,7 +482,7 @@ function adminScreen(d, cfg, ui) {
   const e = adminErrors(d, cfg), tab = ui.tab || 'center', P = products(d);
   const onN = ['price_on', 'skip_on', 'move_on', 'eff_on', 'keep_on'].filter((k) => cfg[k]).length;
   const errs = e.n;
-  let top = '<div class="notice"><b>회원이 구독을 해지할 때 이유를 하나 고르면, 이유에 맞는 제안을 보여줘요.</b> 회원은 같은 화면에서 언제든 «그래도 해지할게요»로 바로 해지 예약할 수 있어요(해지를 막지 않아요). '
+  let top = '<div class="notice"><b>회원이 구독을 해지할 때 이유를 하나 고르면, 이유에 맞는 제안을 보여줘요.</b> 회원은 같은 화면에서 언제든 제안을 받지 않고 바로 해지 예약할 수 있어요(해지를 막지 않아요). '
     + '라벨 옆 <span class="chip req">필수</span>는 켰을 때 꼭 입력, <span class="chip">선택</span>은 비워도 돼요.</div>';
   let warn = '';
   if (onN === 0) warn += '<div class="notice" style="margin-top:8px;background:#FFF8E6;border-color:#F3DFA8;color:#7A5A00"><b style="color:#7A5A00">제안이 모두 꺼져 있어요.</b> 회원은 이유만 고르고 바로 해지 예약돼요.</div>';
@@ -503,7 +503,7 @@ function adminScreen(d, cfg, ui) {
     body = top + warn + adminTabs(d, cfg, tab) + scope + RULE_NOTICE(10) + `<div class="wrap"><div>${centerCards(d, cfg, e, ui)}</div>${pv}</div>`;
   } else {
     const [a, b] = summ(cfg);
-    const t2 = '<div class="notice"><b>상품마다 «이 상품만 따로 설정»을 켜면 할인 금액과 쉬어가기를 그 상품에만 따로 정할 수 있어요.</b> '
+    const t2 = '<div class="notice"><b>상품마다 따로 설정을 켜면 할인 금액과 쉬어가기를 그 상품에만 따로 정할 수 있어요.</b> '
       + `끈 상품은 센터 기본 설정(${a} · ${b})을 따르고, 새로 만든 구독 상품도 자동으로 센터 기본을 따라요.</div>` + RULE_NOTICE(8);
     const lst = `<div class="plist"><div class="plh"><span>구독 상품 ${P.length}개</span><span>해지 회유 제안</span><span style="text-align:right">상품별 설정</span></div>`
       + P.map((p) => prodRow(d, cfg, p, ui.open === p.id || !!e.own[p.id], e.own[p.id])).join('') + '</div>';

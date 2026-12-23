@@ -121,14 +121,14 @@ function rpTable(rows, hq, today) {
     + `<td class="c-pr" data-l="멤버십">${esc(r.pr)}</td>`
     + `<td class="c-of" data-l="회유 결과"><span class="${r.ok ? 'c-y' : 'c-n'}">${esc(resultText(r))}</span></td>`
     + `<td class="c-at" data-l="회유 화면 본 일시">${fmtAt(r.at)}</td>`
-    + `<td class="c-rs" data-l="해지 사유">${esc(reasonText(r))}${r.rt ? `<span class="c-q">«${esc(r.rt)}»</span>` : ''}</td>`
+    + `<td class="c-rs" data-l="해지 사유">${esc(reasonText(r))}${r.rt ? `<span class="c-q">${esc(r.rt)}</span>` : ''}</td>`
     + `<td class="c-st" data-l="현재 상태">${rpStatus(r, today).map(([k, t]) => `<span class="rp-chip ${k}">${t}</span>`).join('')}</td></tr>`).join('');
   return `<table class="rp-tbl"><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 const EMPTY_TAB = { all: '이 기간에 회유 화면을 본 회원이 없어요.', disc: '이 기간에 할인 혜택을 받은 회원이 없어요.', skip: '이 기간에 쉬어가기를 받은 회원이 없어요.', cpn: '이 기간에 체험권을 받은 회원이 없어요.', lost: '이 기간에 회유 화면을 보고 해지한 회원이 없어요.' };
 function rpEmpty(tab, shown) {
   return `<div class="rp-empty"><div class="ei">${rpIc(IC_CHART, '#B8B8C0', 28)}</div><div class="et">${EMPTY_TAB[tab]}</div>`
-    + `<div class="es">${shown ? '다른 탭이나 기간을 골라 보세요.' : '회원이 해지 화면에서 이유를 고르고 회유 화면을 보면 여기에 쌓여요. 기간을 바꿔 보거나 «해지 회유 설정»에서 켜진 제안을 확인해 주세요.'}</div></div>`;
+    + `<div class="es">${shown ? '다른 탭이나 기간을 골라 보세요.' : '회원이 해지 화면에서 이유를 고르고 회유 화면을 보면 여기에 쌓여요. 기간을 바꿔 보거나 해지 회유 설정에서 켜진 제안을 확인해 주세요.'}</div></div>`;
 }
 function rpHqTable(by) {
   const row = (id, s) => `<tr class="${RPS.center === id ? 'on' : ''}" data-act="rpCenter" data-v="${id}"><td class="n">${esc(rpCenter(id).n)}</td><td>${s.shown}</td><td>${s.discPaid} <span class="m">(${won(s.discSum)})</span></td><td>${s.skip}</td><td>${s.cpn} <span class="m">(사용 ${s.cpnUsed})</span></td><td>${s.lost}</td><td><b>${rpPct(s.acc, s.shown)}</b></td></tr>`;
@@ -171,7 +171,7 @@ const RP_ADM = {
     const c = rpCsvText(); if (!c.n) return;
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c.text], { type: 'text/csv;charset=utf-8' })); a.download = c.name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    S.log = `CSV 내려받기 ${c.n}건 — ${c.name}`; renderPanel();
+    S.log = `CSV ${c.n}건을 내려받았어요 (${c.name})`; renderPanel();
   },
 };
 function bindReport() {

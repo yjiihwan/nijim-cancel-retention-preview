@@ -168,20 +168,20 @@ function stateText() {
   const s = S.sub, d = D(), a = cur(), seen = seenNow();
   const next = s.status === 'reserved' ? `없음 (${d.next_md} 해지)` : s.skipPending ? `${d.next_md} 건너뜀 → ${d.resume} ${won(d.price)}` : `${d.next_md} ${won(d.price - s.discountPending)}`;
   const lines = [
-    `— 보는 구독: ${S.cur}${S.cfg.own[S.cur] ? ' (따로 설정)' : ' (센터 기본)'} · 구독 ${S.subsN}개 —`,
+    `[보는 구독] ${S.cur}${S.cfg.own[S.cur] ? ' (따로 설정)' : ' (센터 기본)'} · 구독 ${S.subsN}개`,
     `subscription.status        = ${s.status}`,
     `cancel_effective_date      = ${s.status === 'reserved' ? '2026-11-15' : 'null'}`,
     `next_charge                = ${next}`,
     `pending_discount_amount    = ${s.discountPending}`,
     `skip_next_payment          = ${s.skipPending}`,
     `issued_coupon              = ${s.couponIssued || 'null'}`,
-    '— cancel_offer_views (할인·체험권·가격 유지: 회원 ID + 상품 ID마다 평생 1번) —',
+    '[cancel_offer_views] 할인·체험권·가격 유지: 회원 ID + 상품 ID마다 평생 1번',
     ...(Object.keys(S.member.seen).length ? Object.entries(S.member.seen).map(([pid, v]) => `m_1024 + ${pid.padEnd(9)} = ${v.at.slice(5, 16)} ${v.type}`) : ['(기록 없음)']),
     `→ 지금 상품(${S.cur}) 할인·체험권 등 ${seen ? '이미 봄 → 안 보임' : '아직 안 봄 → 보일 수 있음'}`,
     ...skipLines(),
   ];
-  if (a) lines.push('— 마지막 cancel_request —',
-    `reason_code   = ${a.reason}${a.reason_text ? ` («${a.reason_text.slice(0, 20)}${a.reason_text.length > 20 ? '…' : ''}»)` : ''}`,
+  if (a) lines.push('[마지막 cancel_request]',
+    `reason_code   = ${a.reason}${a.reason_text ? ` (${a.reason_text.slice(0, 20)}${a.reason_text.length > 20 ? '…' : ''})` : ''}`,
     `offer_type    = ${a.offer_type || (a.offer_skipped ? `null (${a.offer_skipped})` : 'null')}`, `offer_accepted= ${a.offer_accepted}`, `result        = ${a.result || '(진행 중)'}`,
     `withdrawn_via = ${a.withdrawn_via || 'null'}`, ...(a.reason === 'move' ? [`move_search   = ${S.move.result || '(검색 전)'} · 이사 주소는 저장 안 함`] : []),
     ...(a.info_branches ? [`info_branches = ${a.info_branches.join(', ')} (정보 안내만)`] : []));
@@ -190,7 +190,7 @@ function stateText() {
 function skipLines() {
   const h = S.member.hist[S.cur], y = skipNow(), used = S.member.skip[S.cur] || null;
   const nb = h.events.filter((e) => SKIP_NOBREAK_TYPES.includes(e.type));
-  return ['— 쉬어가기 기회 (서버 판정 · 손님 화면엔 안 보임) —',
+  return ['[쉬어가기 기회] 서버 판정 · 손님 화면엔 안 보임',
     `오늘                       = ${TODAY}`,
     `subscription_started_on    = ${h.start}`,
     `끊김 기록                  = ${y.breaks.length ? y.breaks.map((e) => `${EVENT_NAME[e.type]} ${e.date}`).join(', ') : '없음'}`,
@@ -255,7 +255,7 @@ const ACT = {
   switchSub() { if (S.subsN !== 2) return; useSub(OTHER[S.cur]); S.scrollTop = 0; S.log = `보는 구독 → ${D().product}`; go(S.sub.status === 'reserved' ? 'A5' : 'A0'); },
   toMembership() { S.scrollTop = 'svc'; go(S.sub.status === 'reserved' ? 'A5' : 'A0'); },
   withdraw(via = 'app') {
-    if (S.sub.status !== 'reserved') { S.log = '이미 철회됐어요 — 변화 없음(두 번 눌러도 안전).'; S.scrollTop = 'svc'; return go('A0'); }
+    if (S.sub.status !== 'reserved') { S.log = '이미 철회돼서 바뀐 것이 없어요(두 번 눌러도 안전).'; S.scrollTop = 'svc'; return go('A0'); }
     S.sub.status = 'active'; const a = cur(); if (a) { a.result = 'withdrawn'; a.withdrawn_via = via; } rpOnWithdraw(a);
     S.toast = true; S.log = via === 'alimtalk' ? '알림톡 링크 → 앱 로그인 확인 후 철회(링크를 연 것만으로는 철회 안 됨).' : '해지예약 철회. 다음 결제 그대로.';
     go('A6'); setTimeout(() => { if (S.screen === 'A6' && !qs.get('shot')) { S.toast = false; $('.toast')?.classList.add('gone'); } }, 3500);
@@ -286,13 +286,13 @@ const ACT = {
     const near = pt ? nearest(curCfg().branches, pt) : [];
     S.move = { ...newMove(), place, pt, near, result: !pt ? 'geocode_failed' : near.length ? `found ${near.length}` : 'none_within_limit' };
     if (near.length) cur().info_branches = near.map((b) => b.n); else delete cur().info_branches;
-    S.log = !pt ? `«${place}» 위치를 찾지 못함 → 추천 없이 해지 완료 안내만.` : !near.length ? `«${place}» → 직선거리 ${MOVE_MAX_KM}km 안 등록 지점 0곳 → 지점 칸 없이 해지 완료 안내만.` : `«${place}»${q && q !== place ? ` (위치 기준: ${q})` : ''} → 가까운 ${near.length}곳: ${near.map((b) => `${b.n} ${fmtKm(b.km)}`).join(' · ')}`;
+    S.log = !pt ? `${place} 위치를 찾지 못함 → 추천 없이 해지 완료 안내만.` : !near.length ? `${place} → 직선거리 ${MOVE_MAX_KM}km 안 등록 지점 0곳 → 지점 칸 없이 해지 완료 안내만.` : `${place}${q && q !== place ? ` (위치 기준: ${q})` : ''} → 가까운 ${near.length}곳: ${near.map((b) => `${b.n} ${fmtKm(b.km)}`).join(' · ')}`;
     if (S.screen === 'A4s' || S.screen === 'A4') go('A4'); else render();
   },
   hideToast() { S.toast = false; $('.toast')?.classList.add('gone'); },
-  kakaoWithdraw() { S.k2 = { reserved: 'ask', ended: 'ended' }[S.sub.status] || 'done'; S.log = S.k2 === 'ended' ? '해지예정일이 지난 뒤 연 링크 → «이미 종료된 구독이에요» 안내만(구매·결제 화면으로 보내지 않음).' : '알림톡 [구독해지 철회하기] → 앱 로그인 확인 → 철회 페이지(결제 기능 없음). 링크를 연 것만으로는 철회 안 됨.'; go('K2'); },
+  kakaoWithdraw() { S.k2 = { reserved: 'ask', ended: 'ended' }[S.sub.status] || 'done'; S.log = S.k2 === 'ended' ? '해지예정일이 지난 뒤 연 링크 → 이미 종료된 구독이라는 안내만(구매·결제 화면으로 보내지 않음).' : '알림톡 [구독해지 철회하기] → 앱 로그인 확인 → 철회 페이지(결제 기능 없음). 링크를 연 것만으로는 철회 안 됨.'; go('K2'); },
   kakaoConfirm() {
-    if (S.sub.status !== 'reserved') { S.k2 = S.sub.status === 'ended' ? 'ended' : 'done'; S.log = '이미 철회됐어요 — 변화 없음(두 번 눌러도 안전).'; return render(); }
+    if (S.sub.status !== 'reserved') { S.k2 = S.sub.status === 'ended' ? 'ended' : 'done'; S.log = '이미 철회돼서 바뀐 것이 없어요(두 번 눌러도 안전).'; return render(); }
     S.sub.status = 'active'; const a = cur(); if (a) { a.result = 'withdrawn'; a.withdrawn_via = 'alimtalk'; } rpOnWithdraw(a);
     S.k2 = 'done'; S.log = '알림톡 철회 페이지에서 철회. 다음 결제 그대로(이 페이지엔 결제·금액 표시 없음).'; render();
   },
@@ -368,7 +368,7 @@ const PANEL = {
   },
   yev(v) { const h = S.member.hist[S.cur]; h.evKey = v; h.events = Y_EVENTS[v].map((e) => ({ ...e })); S.log = v === 'none' ? '그 1년 안 기록 없음' : `그 1년 안 기록: ${h.events.map((e) => `${EVENT_NAME[e.type]} ${e.date}`).join(', ')}`; PANEL.yafter(); },
   yafter() { if (S.mode === 'app' && /^A[123]$/.test(S.screen)) { S.screen = 'A0'; S.scrollTop = 'svc'; } render(); },
-  subs(v) { S.subsN = Number(v); if (S.subsN === 1) useSub('p_health'); S.mode = 'app'; S.scrollTop = 0; S.screen = S.sub.status === 'reserved' ? 'A5' : 'A0'; S.log = S.subsN === 2 ? '구독 2개 회원 — 위 카드(오른쪽)를 누르거나 아래 «보는 구독»으로 바꿔요.' : ''; render(); },
+  subs(v) { S.subsN = Number(v); if (S.subsN === 1) useSub('p_health'); S.mode = 'app'; S.scrollTop = 0; S.screen = S.sub.status === 'reserved' ? 'A5' : 'A0'; S.log = S.subsN === 2 ? '구독 2개 회원이에요. 위 카드(오른쪽)를 누르거나 아래 보기 A·B 버튼으로 바꿔요.' : ''; render(); },
   cur(v) { if (S.subsN !== 2) S.subsN = 2; useSub(v); S.mode = 'app'; S.scrollTop = 0; S.screen = S.sub.status === 'reserved' ? 'A5' : 'A0'; S.log = `보는 구독 → ${D().product}`; render(); },
   feat(v) { S.feature = v === '1'; S.log = S.feature ? '' : '기능 꺼짐: [구독해지]를 누르면 지금 앱 동작 그대로(회유 화면 없음).'; render(); },
   preset(v) { S.preset = v; S.cfg = mkCfg(v); S.draft = clone(S.cfg); S.ui.savedAt = SAVED0; render(); },
@@ -386,15 +386,15 @@ const PANEL = {
     if (v === 'reset') { reset(); return render(); }
     if (v === 'k1') {
       if (s.status !== 'reserved') { S.log = '해지예약 상태가 아니라 3일 전 알림톡을 보내지 않아요(이미 철회했으면 안 보냄).'; return render(); }
-      S.log = '11월 12일 10:00 — 종료 3일 전 알림톡 발송'; S.mode = 'app'; return go('K1');
+      S.log = '11월 12일 10:00에 종료 3일 전 알림톡을 보냈어요.'; S.mode = 'app'; return go('K1');
     }
     if (v === 'pay') {
       if (s.status !== 'ended') rpOnPay(s, S.cur, cur());
-      if (s.status === 'reserved') { s.status = 'ended'; S.log = `${d.next_md} — 결제하지 않고 구독 종료(현행 만료 처리, 이번 범위 밖)`; S.scrollTop = 0; S.screen = 'A0'; return render(); }
+      if (s.status === 'reserved') { s.status = 'ended'; S.log = `${d.next_md}에 결제하지 않고 구독 종료(현행 만료 처리, 이번 범위 밖)`; S.scrollTop = 0; S.screen = 'A0'; return render(); }
       if (s.status === 'ended') { S.log = '이미 종료된 구독이에요.'; return render(); }
-      if (s.skipPending) { s.skipPending = false; S.log = `${d.next_md} — 결제 건너뜀(쉬는 기간 입장 불가) → ${d.resume}에 ${won(d.price)} 결제 재개`; }
-      else if (s.discountPending) { S.log = `${d.next_md} — ${won(d.price - s.discountPending)} 결제(1회 할인 ${won(s.discountPending)} 사용) → 그다음 ${won(d.price)}`; s.discountPending = 0; }
-      else S.log = `${d.next_md} — ${won(d.price)} 결제(정상)`;
+      if (s.skipPending) { s.skipPending = false; S.log = `${d.next_md} 결제 건너뜀(쉬는 기간 입장 불가) → ${d.resume}에 ${won(d.price)} 결제 재개`; }
+      else if (s.discountPending) { S.log = `${d.next_md}에 ${won(d.price - s.discountPending)} 결제(1회 할인 ${won(s.discountPending)} 사용) → 그다음 ${won(d.price)}`; s.discountPending = 0; }
+      else S.log = `${d.next_md}에 ${won(d.price)} 결제(정상)`;
       return render();
     }
   },
