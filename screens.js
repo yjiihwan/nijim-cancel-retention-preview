@@ -7,6 +7,8 @@
 'use strict';
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 화면에 상품 이름을 보여 줄 때만: «주 2회», «프리미엄 24회»의 숫자가 앞 낱말과 다른 줄로 갈라지지 않게(이름 값은 그대로)
+const prodName = (s) => esc(s).replace(/([가-힣]) (?=\d+회)/g, '$1\u00a0');
 
 const BASE = {
   user: '김민지', uname: '윤재현', center: '엔짐 영등포점', product: '헬스 구독멤버십', ty: '헬스', price: 43800, listp: 90000,
@@ -475,7 +477,7 @@ function prodRow(d, cfg, p, open, err) {
       + `<div class="v">${err ? '할인 금액을 고쳐 주세요' : `<b>${a}</b> · <b>${b}</b>`}</div></div>`;
   } else { const [a, b] = summ(cfg); st = `<div class="ps"><div class="h">센터 기본 따름</div><div class="v">${a} · ${b}</div></div>`; }
   const sw = `<div class="pw"><span class="l${o ? ' on' : ''}">이 상품만 따로 설정</span><span class="sw${o ? ' on' : ''}" data-act="psw" data-p="${p.id}" role="switch" aria-checked="${!!o}" aria-label="${esc(p.n)} 따로 설정"></span></div>`;
-  return `<div class="prow" data-pid="${p.id}"><div class="pr"><div class="pn"><div class="t">${esc(p.n)}</div><div class="m">${meta}</div></div>${st}${sw}</div>`
+  return `<div class="prow" data-pid="${p.id}"><div class="pr"><div class="pn"><div class="t">${prodName(p.n)}</div><div class="m">${meta}</div></div>${st}${sw}</div>`
     + (o && open ? prodEditor(d, cfg, p, o, err) : '') + '</div>';
 }
 function adminScreen(d, cfg, ui) {

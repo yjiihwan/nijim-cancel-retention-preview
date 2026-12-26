@@ -118,7 +118,7 @@ function rpTable(rows, hq, today) {
   const head = `<tr>${hq ? '<th class="c-cn">센터</th>' : ''}<th class="c-nm">회원</th><th class="c-pr">멤버십</th><th class="c-of">회유 결과</th><th class="c-at">회유 화면 본 일시</th><th class="c-rs">해지 사유</th><th class="c-st">현재 상태</th></tr>`;
   const body = rows.map((r) => `<tr>${hq ? `<td class="c-cn" data-l="센터">${esc(rpCenter(r.c).n)}</td>` : ''}`
     + `<td class="c-nm" data-l="회원"><b>${esc(r.nm)}</b><span class="c-ph">${esc(rpPhone(r.ph))}</span></td>`
-    + `<td class="c-pr" data-l="멤버십">${esc(r.pr)}</td>`
+    + `<td class="c-pr" data-l="멤버십">${prodName(r.pr)}</td>`
     + `<td class="c-of" data-l="회유 결과"><span class="${r.ok ? 'c-y' : 'c-n'}">${esc(resultText(r))}</span></td>`
     + `<td class="c-at" data-l="회유 화면 본 일시">${fmtAt(r.at)}</td>`
     + `<td class="c-rs" data-l="해지 사유">${esc(reasonText(r))}${r.rt ? `<span class="c-q">${esc(r.rt)}</span>` : ''}</td>`
